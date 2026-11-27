@@ -6,7 +6,7 @@
 /*   By: wboulazz <wboulazz@student.1337.ma>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/27 18:43:26 by username          #+#    #+#             */
-/*   Updated: 2026/11/27 18:44:31 by wboulazz         ###   ########.fr       */
+/*   Updated: 2026/11/27 20:05:55 by wboulazz         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -65,7 +65,7 @@ char	*ft_read_line(int fd, char *str)
 
 	buf = malloc(BUFFER_SIZE + 1);
 	if (!buf)
-		return (NULL);
+		return (free(str), NULL);
 	bytes = 1;
 	while (bytes > 0 && !ft_strchr(str, '\n'))
 	{
@@ -98,7 +98,7 @@ char	*update_line(char *str)
 		return (free(str), NULL);
 	new_line = malloc(ft_strlen(str) - i + 1);
 	if (!new_line)
-		return (NULL);
+		return (free(str), NULL);
 	i++;
 	j = 0;
 	while (str[i])
