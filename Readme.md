@@ -18,6 +18,9 @@ The goal of the project is to learn how to read from a file descriptor with
 keep state between function calls. The function works on regular files, on
 standard input and on pipes, with any `BUFFER_SIZE`.
 
+The bonus part adds support for several file descriptors at the same time,
+using a single static variable.
+
 Allowed external functions: `read`, `malloc`, `free`.
 
 ## Instructions
@@ -39,9 +42,20 @@ defined in `get_next_line.h` is used:
 cc -Wall -Wextra -Werror get_next_line.c get_next_line_utils.c
 ```
 
+### Compilation (bonus)
+
+```bash
+cc -Wall -Wextra -Werror -D BUFFER_SIZE=42 get_next_line_bonus.c get_next_line_utils_bonus.c
+```
+
+The bonus also compiles without `-D BUFFER_SIZE`. The maximum number of
+file descriptors handled, `MAX_FD` (default 1024), is defined in
+`get_next_line_bonus.h` and can be overridden with `-D MAX_FD=<n>`.
+
 ### Usage
 
-Include `get_next_line.h`, call the function in a loop, and free every line:
+Include `get_next_line.h` (or `get_next_line_bonus.h`), call the function in
+a loop, and free every line:
 
 ```c
 int     fd;
@@ -58,11 +72,22 @@ close(fd);
 
 The caller owns each returned line and must free it.
 
+With the bonus version, calls on different file descriptors can be
+interleaved, and each one keeps its own reading state:
+
+```c
+line = get_next_line(fd_a);   /* next line of file A */
+line = get_next_line(fd_b);   /* next line of file B */
+line = get_next_line(fd_a);   /* the line after the first one of A */
+```
+
 ### Files
 
 - `get_next_line.c`: main function and the reading logic
 - `get_next_line_utils.c`: helper functions (`ft_strlen`, `ft_strchr`, `ft_strjoin`)
 - `get_next_line.h`: prototypes, includes and the default `BUFFER_SIZE`
+- `get_next_line_bonus.c`, `get_next_line_utils_bonus.c`, `get_next_line_bonus.h`:
+  the same code, extended to handle several file descriptors
 
 ## Algorithm
 
@@ -103,12 +128,40 @@ all paths and frees the old stored text each time it is replaced by a longer
 one. On error paths the stored text is freed and the static pointer becomes
 `NULL`, so a later call starts clean and nothing is freed twice.
 
+### Bonus: several file descriptors
+
+With a single static pointer, the leftover of one file would be mixed up with
+the leftover of another. For example, a call on `fd_b` could return a line
+from `fd_a`, because the stored text of `fd_a` already contains a `\n` and
+`read()` is never called on `fd_b`.
+
+The fix is to store one leftover per file descriptor, still with only one
+static variable: a static array of pointers indexed by the fd.
+
+```c
+static char *read_line[MAX_FD];
+```
+
+- Static memory is zero-initialized, so every entry starts as `NULL`
+  (nothing stored yet for that fd).
+- `get_next_line` uses `read_line[fd]` everywhere the mandatory version used
+  `read_line`. The three helper functions are unchanged, because they work on
+  one string at a time.
+- A bounds check, `fd < 0 || fd >= MAX_FD`, returns `NULL` instead of writing
+  outside the array.
+
+`MAX_FD` is 1024 by default. It is a deliberate limit of this design: a
+table as large as the system limit (`ulimit -n` can be over a million) would
+use several megabytes of static memory for a program that normally uses a few
+file descriptors.
+
 **Why this approach.**
 - It reads as little as possible: reading stops as soon as the stored text
   contains a `\n`, instead of reading the whole file first.
 - It works for any `BUFFER_SIZE`, from 1 up to very large values, because it
   never assumes that a chunk is a line.
-- It is simple: one static pointer and three small steps.
+- It is simple: one static variable and three small steps. The bonus only
+  changes how the leftover is looked up.
 
 **Trade-offs.**
 - With a very small `BUFFER_SIZE` (for example 1), a long line needs many
@@ -118,6 +171,8 @@ one. On error paths the stored text is freed and the static pointer becomes
   for a short line.
 - Every `ft_strjoin` copies the whole stored text, so a very long line costs
   more than linear time.
+- In the bonus, file descriptors greater than or equal to `MAX_FD` are not
+  supported.
 
 ## Resources
 
