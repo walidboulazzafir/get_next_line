@@ -163,17 +163,6 @@ file descriptors.
 - It is simple: one static variable and three small steps. The bonus only
   changes how the leftover is looked up.
 
-**Trade-offs.**
-- With a very small `BUFFER_SIZE` (for example 1), a long line needs many
-  `read()` calls and many joins, because the stored text is copied each time.
-  It is correct but slow.
-- With a very large `BUFFER_SIZE`, each call allocates a large buffer, even
-  for a short line.
-- Every `ft_strjoin` copies the whole stored text, so a very long line costs
-  more than linear time.
-- In the bonus, file descriptors greater than or equal to `MAX_FD` are not
-  supported.
-
 ## Resources
 
 - [Local, global and static variables in C (codequoi)](https://www.codequoi.com/en/local-global-static-variables-in-c/#static-variables)
